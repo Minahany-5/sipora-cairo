@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Order amounts, discounts, order status and payment status are written only by the `place_order` database routine or by the admin through RLS; never add a customer-writable path. Why: the owner requires server-side pricing.
+- Public pages read products and settings with the generated `supabase` client in route loaders and use `Route.useLoaderData()`; private data uses `useQuery` gated on the session. Why: no SSR query hydration is set up.
+- The admin role comes only from a row in `invitations`, applied in the sign-in hook in `src/integrations/auth/auth.server.ts`. Why: no user may grant themselves a role.
+- Product photos are in a private bucket served through `/api/public/product-image/*`. Why: the workspace blocks public buckets.
