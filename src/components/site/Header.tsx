@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ShoppingBag, User } from "lucide-react";
 
+import { ChristmasLights } from "@/components/site/Christmas";
 import { Logo } from "@/components/site/Logo";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { lovable } from "@/integrations/lovable-client";
@@ -66,6 +67,8 @@ export function Header() {
           </Link>
         </div>
       </div>
+      {/* Christmas */}
+      <ChristmasLights />
     </header>
   );
 }
