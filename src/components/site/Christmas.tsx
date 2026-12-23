@@ -8,11 +8,14 @@ const BULBS = Array.from({ length: 42 }, (_, index) => index);
 
 export function ChristmasLights() {
   return (
-    <div className="xmas-lights" aria-hidden="true">
-      {BULBS.map((bulb) => (
-        <span key={bulb} />
-      ))}
-    </div>
+    <>
+      <div className="xmas-snowcap" aria-hidden="true" />
+      <div className="xmas-lights" aria-hidden="true">
+        {BULBS.map((bulb) => (
+          <span key={bulb} />
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -24,16 +27,22 @@ export function ChristmasHero() {
   return (
     <section className="px-3 pt-8">
       <div className="mx-auto max-w-6xl">
-        <img
-          src={photo.url}
-          alt="SIPORA Christmas: a nutcracker pulls a red scarf on a bottle"
-          width={1200}
-          height={896}
-          fetchPriority="high"
-          className="h-auto w-full rounded-3xl shadow-soft"
-        />
+        <p className="xmas-greeting">
+          <span aria-hidden="true">🎄 </span>Merry Christmas from SIPORA
+          <span aria-hidden="true"> 🎁</span>
+        </p>
+        <div className="xmas-frame">
+          <img
+            src={photo.url}
+            alt="SIPORA Christmas: a nutcracker pulls a red scarf on a bottle"
+            width={1200}
+            height={896}
+            fetchPriority="high"
+            className="h-auto w-full"
+          />
+        </div>
         <div className="mt-5 flex justify-center">
-          <Button asChild size="lg">
+          <Button asChild size="lg" className="xmas-cta">
             <Link to="/discover">Shop now</Link>
           </Button>
         </div>

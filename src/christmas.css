@@ -8,6 +8,7 @@
   --xmas-green: oklch(0.62 0.16 150);
   --xmas-gold: oklch(0.82 0.15 85);
   --xmas-snow: oklch(0.86 0.03 240);
+  --xmas-cap: oklch(0.99 0.005 240);
 }
 .dark {
   --xmas-snow: oklch(1 0 0 / 85%);
@@ -37,12 +38,12 @@
 }
 .xmas-lights span {
   flex: none;
-  width: 0.5rem;
-  height: 0.7rem;
+  width: 0.6rem;
+  height: 0.85rem;
   margin-top: 2px;
   border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
   background-color: var(--bulb);
-  box-shadow: 0 0 8px 2px color-mix(in oklab, var(--bulb) 70%, transparent);
+  box-shadow: 0 0 12px 3px color-mix(in oklab, var(--bulb) 75%, transparent);
   animation: xmas-blink 2.4s ease-in-out infinite;
 }
 .xmas-lights span:nth-child(3n + 1) {
@@ -82,6 +83,56 @@
   background-size: 340px 340px;
   opacity: 0.6;
   animation: xmas-fall-slow 24s linear infinite;
+}
+
+/* Snow resting on the top bar. */
+.xmas-snowcap {
+  position: absolute;
+  top: calc(0.75rem - 7px);
+  left: 50%;
+  width: min(100% - 5rem, 68rem);
+  height: 9px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse 9px 8px at 50% 100%, var(--xmas-cap) 96%, transparent) 0 0 / 16px 9px
+    repeat-x;
+  filter: drop-shadow(0 1px 1px color-mix(in oklab, var(--shade) 30%, transparent));
+  pointer-events: none;
+}
+
+/* Festive red, green and gold glow behind every page. */
+html body::before {
+  background:
+    radial-gradient(40rem 30rem at 0% 8%, color-mix(in oklab, var(--xmas-red) 26%, transparent), transparent 70%),
+    radial-gradient(36rem 30rem at 100% 38%, color-mix(in oklab, var(--xmas-green) 26%, transparent), transparent 70%),
+    radial-gradient(40rem 32rem at 30% 100%, color-mix(in oklab, var(--xmas-gold) 30%, transparent), transparent 70%);
+}
+
+/* Home page: greeting, candy-cane photo frame, red button. */
+.xmas-greeting {
+  margin-bottom: 1rem;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 5vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.xmas-frame {
+  padding: 6px;
+  border-radius: calc(var(--radius) + 18px);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--xmas-red) 0 14px,
+    var(--xmas-cap) 14px 28px
+  );
+  box-shadow: var(--shadow-soft);
+}
+.xmas-frame img {
+  display: block;
+  border-radius: calc(var(--radius) + 12px);
+}
+.xmas-cta {
+  --drop-color: var(--xmas-red);
+  color: var(--xmas-cap);
 }
 
 @keyframes xmas-blink {

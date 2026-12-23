@@ -166,21 +166,52 @@
   }
 }
 
-/* Glassy water drop: the look of every button. Set --drop-color on the element. */
+/*
+ * Liquid glass: every bar and button is a clear, blurred pane with bright
+ * edges. The --glass-* tokens (below) carry the light and dark differences.
+ */
+:root {
+  --glass-tint: 42%;
+  --glass-blur: 24px;
+  --glass-rim: 85%;
+  --glass-rim-soft: 45%;
+  --glass-glow: 30%;
+  --drop-tint: 80%;
+}
+.dark {
+  --glass-tint: 40%;
+  --glass-rim: 32%;
+  --glass-rim-soft: 12%;
+  --glass-glow: 7%;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  .dark {
+    --glass-tint: 100%;
+    --glass-blur: 0px;
+    --drop-tint: 100%;
+  }
+}
+
+/* Tinted glass drop: the look of every main button. Set --drop-color on the element. */
 @utility drop {
   position: relative;
   isolation: isolate;
   border-radius: 9999px;
+  background-color: color-mix(in oklab, var(--drop-color) var(--drop-tint), transparent);
   background-image: linear-gradient(
     180deg,
-    color-mix(in oklab, var(--drop-color) 80%, var(--gloss)) 0%,
-    var(--drop-color) 52%,
-    color-mix(in oklab, var(--drop-color) 86%, var(--shade)) 100%
+    color-mix(in oklab, var(--gloss) 26%, transparent) 0%,
+    transparent 48%,
+    color-mix(in oklab, var(--shade) 14%, transparent) 100%
   );
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.9);
   box-shadow:
-    inset 0 1.5px 1px color-mix(in oklab, var(--gloss) 60%, transparent),
-    inset 0 -7px 10px -7px color-mix(in oklab, var(--shade) 45%, transparent),
-    0 12px 22px -12px color-mix(in oklab, var(--drop-color) 75%, var(--shade)),
+    inset 0 1px 0.5px color-mix(in oklab, var(--gloss) 70%, transparent),
+    inset 0 -1px 0.5px color-mix(in oklab, var(--gloss) 28%, transparent),
+    inset 0 0 0 0.5px color-mix(in oklab, var(--gloss) 30%, transparent),
+    inset 0 -8px 12px -8px color-mix(in oklab, var(--shade) 40%, transparent),
+    0 12px 24px -12px color-mix(in oklab, var(--drop-color) 70%, var(--shade)),
     0 1px 2px color-mix(in oklab, var(--shade) 18%, transparent);
   transition:
     transform 0.2s cubic-bezier(0.3, 1.4, 0.5, 1),
@@ -191,14 +222,14 @@
     content: "";
     position: absolute;
     z-index: -1;
-    top: 2px;
-    left: 9%;
-    right: 9%;
-    height: 46%;
+    top: 1.5px;
+    left: 8%;
+    right: 8%;
+    height: 42%;
     border-radius: 9999px;
     background-image: linear-gradient(
       180deg,
-      color-mix(in oklab, var(--gloss) 50%, transparent),
+      color-mix(in oklab, var(--gloss) 42%, transparent),
       color-mix(in oklab, var(--gloss) 0%, transparent)
     );
     pointer-events: none;
@@ -206,7 +237,7 @@
 
   &:hover {
     transform: translateY(-1px);
-    filter: brightness(1.04);
+    filter: brightness(1.05);
   }
 
   &:active {
@@ -214,42 +245,31 @@
   }
 }
 
-/* See-through drop for quiet buttons. */
+/* Clear glass drop for quiet buttons. */
 @utility drop-glass {
   position: relative;
   isolation: isolate;
   border-radius: 9999px;
-  background-color: color-mix(in oklab, var(--card) 55%, transparent);
-  backdrop-filter: blur(14px) saturate(1.5);
+  background-color: color-mix(in oklab, var(--card) var(--glass-tint), transparent);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--gloss) var(--glass-glow), transparent),
+    transparent 45%
+  );
+  backdrop-filter: blur(var(--glass-blur)) saturate(2) brightness(1.06);
   box-shadow:
-    inset 0 1.5px 1px color-mix(in oklab, var(--gloss) 55%, transparent),
-    inset 0 -6px 10px -8px color-mix(in oklab, var(--shade) 40%, transparent),
-    inset 0 0 0 1px color-mix(in oklab, var(--foreground) 12%, transparent),
-    0 10px 20px -14px color-mix(in oklab, var(--shade) 60%, transparent);
+    inset 0 1px 0.5px color-mix(in oklab, var(--gloss) var(--glass-rim), transparent),
+    inset 0 -1px 0.5px color-mix(in oklab, var(--gloss) var(--glass-rim-soft), transparent),
+    inset 0 0 0 0.5px color-mix(in oklab, var(--foreground) 14%, transparent),
+    inset 0 -8px 12px -8px color-mix(in oklab, var(--gloss) var(--glass-glow), transparent),
+    0 10px 22px -14px color-mix(in oklab, var(--shade) 60%, transparent);
   transition:
     transform 0.2s cubic-bezier(0.3, 1.4, 0.5, 1),
     background-color 0.2s ease;
 
-  &::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    top: 2px;
-    left: 9%;
-    right: 9%;
-    height: 44%;
-    border-radius: 9999px;
-    background-image: linear-gradient(
-      180deg,
-      color-mix(in oklab, var(--gloss) 38%, transparent),
-      color-mix(in oklab, var(--gloss) 0%, transparent)
-    );
-    pointer-events: none;
-  }
-
   &:hover {
     transform: translateY(-1px);
-    background-color: color-mix(in oklab, var(--card) 80%, transparent);
+    background-color: color-mix(in oklab, var(--card) 70%, transparent);
   }
 
   &:active {
@@ -257,13 +277,21 @@
   }
 }
 
+/* Clear glass pane for bars and menus. */
 @utility glass {
-  background-color: color-mix(in oklab, var(--background) 68%, transparent);
-  backdrop-filter: blur(20px) saturate(1.6);
+  background-color: color-mix(in oklab, var(--card) var(--glass-tint), transparent);
+  background-image:
+    linear-gradient(180deg, color-mix(in oklab, var(--gloss) var(--glass-glow), transparent), transparent 42%),
+    linear-gradient(0deg, color-mix(in oklab, var(--gloss) var(--glass-rim-soft), transparent), transparent 12%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(2) brightness(1.06);
   box-shadow:
-    inset 0 1px 0 color-mix(in oklab, var(--gloss) 45%, transparent),
-    inset 0 0 0 1px color-mix(in oklab, var(--foreground) 9%, transparent),
-    0 18px 40px -22px color-mix(in oklab, var(--shade) 55%, transparent);
+    inset 0 1px 0.5px color-mix(in oklab, var(--gloss) var(--glass-rim), transparent),
+    inset 0 -1px 0.5px color-mix(in oklab, var(--gloss) var(--glass-rim-soft), transparent),
+    inset 1px 0 0.5px color-mix(in oklab, var(--gloss) var(--glass-rim-soft), transparent),
+    inset -1px 0 0.5px color-mix(in oklab, var(--gloss) var(--glass-rim-soft), transparent),
+    inset 0 0 0 0.5px color-mix(in oklab, var(--foreground) 10%, transparent),
+    0 14px 34px -16px color-mix(in oklab, var(--shade) 55%, transparent),
+    0 2px 6px -2px color-mix(in oklab, var(--shade) 14%, transparent);
 }
 
 @utility shadow-soft {
@@ -351,46 +379,3 @@ body::before {
     radial-gradient(40rem 32rem at 30% 100%, color-mix(in oklab, var(--mint) 60%, transparent), transparent 70%);
 }
 .dark body::before { opacity: 0.25; }
-
-/* The build adds the -webkit- prefix itself; a hand-written twin can drop the blur when published. */
-.glass,
-.drop-glass {
-  background-color: color-mix(in oklab, var(--card) 38%, transparent);
-  background-image: linear-gradient(135deg,
-    color-mix(in oklab, var(--gloss) 28%, transparent),
-    transparent 38%, transparent 70%,
-    color-mix(in oklab, var(--gloss) 14%, transparent));
-  backdrop-filter: blur(18px) saturate(1.9) brightness(1.05);
-  box-shadow:
-    inset 1px 1px 0.5px color-mix(in oklab, var(--gloss) 75%, transparent),
-    inset -1px -1px 0.5px color-mix(in oklab, var(--gloss) 40%, transparent),
-    inset 0 0 12px color-mix(in oklab, var(--gloss) 22%, transparent),
-    inset 0 0 0 1px color-mix(in oklab, var(--foreground) 8%, transparent),
-    0 14px 32px -18px color-mix(in oklab, var(--shade) 55%, transparent);
-}
-.drop-glass:hover { background-color: color-mix(in oklab, var(--card) 65%, transparent); }
-
-.dark .glass,
-.dark .drop-glass {
-  background-image: none;
-  box-shadow:
-    inset 1px 1px 0.5px color-mix(in oklab, var(--gloss) 25%, transparent),
-    inset 0 0 0 1px color-mix(in oklab, var(--gloss) 10%, transparent),
-    0 14px 32px -18px oklch(0 0 0 / 70%);
-}
-
-.drop {
-  background-image: linear-gradient(160deg,
-    color-mix(in oklab, var(--drop-color) 82%, var(--gloss)),
-    color-mix(in oklab, var(--drop-color) 90%, transparent) 55%,
-    var(--drop-color));
-  backdrop-filter: blur(10px) saturate(1.8);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .glass,
-  .drop-glass {
-    background-color: var(--card);
-    backdrop-filter: none;
-  }
-}
