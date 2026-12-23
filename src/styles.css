@@ -336,3 +336,60 @@
   border-radius: inherit;
   z-index: 0;
 }
+
+/* SIPORA Liquid Glass */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40rem 30rem at 0% 10%, color-mix(in oklab, var(--rose) 55%, transparent), transparent 70%),
+    radial-gradient(36rem 30rem at 100% 35%, color-mix(in oklab, var(--lavender) 55%, transparent), transparent 70%),
+    radial-gradient(40rem 32rem at 30% 100%, color-mix(in oklab, var(--mint) 60%, transparent), transparent 70%);
+}
+.dark body::before { opacity: 0.25; }
+
+/* The build adds the -webkit- prefix itself; a hand-written twin can drop the blur when published. */
+.glass,
+.drop-glass {
+  background-color: color-mix(in oklab, var(--card) 38%, transparent);
+  background-image: linear-gradient(135deg,
+    color-mix(in oklab, var(--gloss) 28%, transparent),
+    transparent 38%, transparent 70%,
+    color-mix(in oklab, var(--gloss) 14%, transparent));
+  backdrop-filter: blur(18px) saturate(1.9) brightness(1.05);
+  box-shadow:
+    inset 1px 1px 0.5px color-mix(in oklab, var(--gloss) 75%, transparent),
+    inset -1px -1px 0.5px color-mix(in oklab, var(--gloss) 40%, transparent),
+    inset 0 0 12px color-mix(in oklab, var(--gloss) 22%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, var(--foreground) 8%, transparent),
+    0 14px 32px -18px color-mix(in oklab, var(--shade) 55%, transparent);
+}
+.drop-glass:hover { background-color: color-mix(in oklab, var(--card) 65%, transparent); }
+
+.dark .glass,
+.dark .drop-glass {
+  background-image: none;
+  box-shadow:
+    inset 1px 1px 0.5px color-mix(in oklab, var(--gloss) 25%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, var(--gloss) 10%, transparent),
+    0 14px 32px -18px oklch(0 0 0 / 70%);
+}
+
+.drop {
+  background-image: linear-gradient(160deg,
+    color-mix(in oklab, var(--drop-color) 82%, var(--gloss)),
+    color-mix(in oklab, var(--drop-color) 90%, transparent) 55%,
+    var(--drop-color));
+  backdrop-filter: blur(10px) saturate(1.8);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .drop-glass {
+    background-color: var(--card);
+    backdrop-filter: none;
+  }
+}
