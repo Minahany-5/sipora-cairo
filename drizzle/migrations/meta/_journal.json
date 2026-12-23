@@ -15,6 +15,20 @@
       "when": 1797919240671,
       "tag": "0001_product_photos_readable",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798030344555,
+      "tag": "0002_security_fixes_roles_photos_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798030385205,
+      "tag": "0003_fix_product_photo_read_rule",
+      "breakpoints": true
     }
   ]
 }

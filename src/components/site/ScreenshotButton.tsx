@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 
-// Opens a private payment screenshot. The database only hands out a link to
-// the customer who uploaded it and to the admin.
+// Opens a private payment screenshot. The file is fetched with the viewer's own
+// session each time, so access is re-checked and no shareable link is created.
 export function ScreenshotButton({ path }: { path: string }) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
@@ -17,13 +17,16 @@ export function ScreenshotButton({ path }: { path: string }) {
     setOpen(true);
     setLoading(true);
     setError(null);
-    const { data, error: signError } = await supabase.storage.from("payment-proofs").createSignedUrl(path, 300);
+    const { data, error: downloadError } = await supabase.storage.from("payment-proofs").download(path);
     setLoading(false);
-    if (signError || !data) {
+    if (downloadError || !data) {
       setError("The screenshot could not be opened.");
       return;
     }
-    setUrl(data.signedUrl);
+    setUrl((previous) => {
+      if (previous) URL.revokeObjectURL(previous);
+      return URL.createObjectURL(data);
+    });
   };
 
   return (

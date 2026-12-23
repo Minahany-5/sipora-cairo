@@ -2,8 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { supabase } from "@/integrations/supabase/client";
 
-// Product photos are public shop content. They live in a private bucket that
-// visitors may read, and this route gives each one a stable, cacheable address.
+// Product photos are public shop content. The bucket's read rule only returns
+// photos of visible products, so a hidden product's photo is a 404 here. The
+// cache is kept to a day so a photo stops being served soon after hiding.
 export const Route = createFileRoute("/api/public/product-image/$")({
   server: {
     handlers: {
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/api/public/product-image/$")({
         return new Response(data, {
           headers: {
             "Content-Type": data.type || "application/octet-stream",
-            "Cache-Control": "public, max-age=31536000, immutable",
+            "Cache-Control": "public, max-age=86400",
           },
         });
       },
