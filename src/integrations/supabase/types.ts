@@ -14,6 +14,98 @@ export type Database = {
   }
   public: {
     Tables: {
+      bundle_items: {
+        Row: {
+          bundle_id: string
+          id: string
+          product_id: string
+          size_ml: number
+        }
+        ComputedFields: never
+        Insert: {
+          bundle_id: string
+          id?: string
+          product_id: string
+          size_ml: number
+        }
+        Update: {
+          bundle_id?: string
+          id?: string
+          product_id?: string
+          size_ml?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bundle_items_bundle_id_fkey"
+            columns: ["bundle_id"]
+            isOneToOne: false
+            referencedRelation: "bundles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bundle_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bundles: {
+        Row: {
+          created_at: string
+          ends_at: string
+          extra_items: string[]
+          free_shipping: boolean
+          id: string
+          image_path: string | null
+          is_active: boolean
+          name: string
+          price_egp: number
+          quantity_sold: number
+          quantity_total: number | null
+          slug: string
+          starts_at: string
+          tagline: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ends_at: string
+          extra_items?: string[]
+          free_shipping?: boolean
+          id?: string
+          image_path?: string | null
+          is_active?: boolean
+          name: string
+          price_egp: number
+          quantity_sold?: number
+          quantity_total?: number | null
+          slug: string
+          starts_at?: string
+          tagline?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string
+          extra_items?: string[]
+          free_shipping?: boolean
+          id?: string
+          image_path?: string | null
+          is_active?: boolean
+          name?: string
+          price_egp?: number
+          quantity_sold?: number
+          quantity_total?: number | null
+          slug?: string
+          starts_at?: string
+          tagline?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       contact_messages: {
         Row: {
           contact: string
@@ -72,6 +164,8 @@ export type Database = {
       }
       order_items: {
         Row: {
+          bundle_contents: string | null
+          bundle_id: string | null
           created_at: string
           id: string
           order_id: string
@@ -83,6 +177,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bundle_contents?: string | null
+          bundle_id?: string | null
           created_at?: string
           id?: string
           order_id: string
@@ -93,6 +189,8 @@ export type Database = {
           unit_price_egp: number
         }
         Update: {
+          bundle_contents?: string | null
+          bundle_id?: string | null
           created_at?: string
           id?: string
           order_id?: string
@@ -103,6 +201,13 @@ export type Database = {
           unit_price_egp?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "order_items_bundle_id_fkey"
+            columns: ["bundle_id"]
+            isOneToOne: false
+            referencedRelation: "bundles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "order_items_order_id_fkey"
             columns: ["order_id"]
@@ -339,6 +444,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      bundle_sales: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          bundle_id: string
+          revenue_egp: number
+          units: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

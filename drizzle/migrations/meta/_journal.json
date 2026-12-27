@@ -29,6 +29,13 @@
       "when": 1798030385205,
       "tag": "0003_fix_product_photo_read_rule",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798414957983,
+      "tag": "0004_year_end_bundles",
+      "breakpoints": true
     }
   ]
 }
