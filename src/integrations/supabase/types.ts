@@ -297,12 +297,19 @@ export type Database = {
         }
         Relationships: []
       }
+      product_reviews: {
+        Row: { id: string; product_id: string; user_id: string; rating: number; comment: string; approved: boolean; created_at: string }
+        Insert: { id?: string; product_id: string; user_id: string; rating: number; comment?: string; approved?: boolean; created_at?: string }
+        Update: { rating?: number; comment?: string; approved?: boolean }
+        Relationships: []
+      }
       products: {
         Row: {
           color_name: string
           created_at: string
           description: string
           id: string
+          gallery_paths: string[]
           image_path: string | null
           is_available: boolean
           is_visible: boolean
@@ -321,6 +328,7 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          gallery_paths?: string[]
           image_path?: string | null
           is_available?: boolean
           is_visible?: boolean
@@ -338,6 +346,7 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          gallery_paths?: string[]
           image_path?: string | null
           is_available?: boolean
           is_visible?: boolean
@@ -444,6 +453,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      save_catalog_bundle: {
+        Args: { _id: string | null; _name: string; _tagline: string; _price: number; _free: boolean; _active: boolean; _start: string; _end: string; _quantity: number | null; _image: string | null; _extra: string[]; _items: Json }
+        Returns: string
+      }
+
       bundle_sales: {
         Args: Record<PropertyKey, never>
         Returns: {

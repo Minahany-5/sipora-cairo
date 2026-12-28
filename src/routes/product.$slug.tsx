@@ -5,7 +5,8 @@ import { toast } from "sonner";
 
 import { Price } from "@/components/site/Price";
 import { ProductCard } from "@/components/site/ProductCard";
-import { ProductTile } from "@/components/site/ProductTile";
+import { ProductGallery } from "@/components/site/ProductGallery";
+import { ProductReviews } from "@/components/site/ProductReviews";
 import { Button } from "@/components/ui/button";
 import { MAX_QUANTITY, useBag } from "@/lib/bag";
 import { formatEGP, sizeLabel } from "@/lib/format";
@@ -89,7 +90,7 @@ function ProductPage() {
       </nav>
 
       <div className="mt-5 grid gap-8 md:grid-cols-2 md:gap-12">
-        <ProductTile product={product} priority large className="aspect-[4/5] shadow-soft md:sticky md:top-24" />
+        <ProductGallery key={product.id} product={product} />
 
         <div>
           <h1 className="text-4xl font-semibold leading-tight sm:text-5xl">{product.name}</h1>
@@ -182,6 +183,7 @@ function ProductPage() {
         </div>
       </div>
 
+      <ProductReviews productId={product.id} />
       {others.length > 0 && (
         <section className="pt-16">
           <h2 className="text-3xl font-semibold">More colors</h2>
