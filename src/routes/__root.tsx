@@ -1,3 +1,4 @@
+import { BottleRush } from "@/components/site/BottleRush";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -142,6 +143,7 @@ function RootComponent() {
                 {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
                 <Outlet />
               </main>
+              <div className="mx-auto w-full max-w-6xl px-5 py-4"><BottleRush /></div>
               <Footer />
               <BottomNav />
             </div>
