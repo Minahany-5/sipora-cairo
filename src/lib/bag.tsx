@@ -1,9 +1,13 @@
+import type { BundleLine } from "@/lib/bundles";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type BagLine = { productId: string; sizeMl: number; quantity: number };
 
 type BagContextValue = {
   lines: BagLine[];
+  bundles: BundleLine[];
+  addBundle: (id: string) => void;
+  setBundleQuantity: (id: string, quantity: number) => void;
   count: number;
   ready: boolean;
   add: (productId: string, sizeMl: number, quantity?: number) => void;
@@ -37,10 +41,15 @@ function readStored(): BagLine[] {
 
 export function BagProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<BagLine[]>([]);
+  const [bundles, setBundles] = useState<BundleLine[]>([]);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     setLines(readStored());
+    try {
+      const raw = JSON.parse(window.localStorage.getItem("sipora-bundle-bag-v1") || "[]");
+      if (Array.isArray(raw)) setBundles(raw.filter((l: BundleLine) => l && typeof l.bundleId === "string" && Number.isInteger(l.quantity) && l.quantity > 0 && l.quantity <= MAX_QUANTITY));
+    } catch { /* unavailable storage */ }
     setReady(true);
     const onStorage = (event: StorageEvent) => {
       if (event.key === STORAGE_KEY) setLines(readStored());
@@ -58,6 +67,18 @@ export function BagProvider({ children }: { children: ReactNode }) {
     }
   }, [lines, ready]);
 
+  useEffect(() => {
+    if (!ready) return;
+    try { window.localStorage.setItem("sipora-bundle-bag-v1", JSON.stringify(bundles)); } catch { /* unavailable storage */ }
+  }, [bundles, ready]);
+  const addBundle = useCallback((id: string) => {
+    setBundles(current => current.some(l => l.bundleId === id)
+      ? current.map(l => l.bundleId === id ? { ...l, quantity: Math.min(MAX_QUANTITY, l.quantity + 1) } : l)
+      : [...current, { bundleId: id, quantity: 1 }]);
+  }, []);
+  const setBundleQuantity = useCallback((id: string, quantity: number) => {
+    setBundles(current => quantity < 1 ? current.filter(l => l.bundleId !== id) : current.map(l => l.bundleId === id ? { ...l, quantity: Math.min(MAX_QUANTITY, quantity) } : l));
+  }, []);
   const add = useCallback((productId: string, sizeMl: number, quantity = 1) => {
     setLines((current) => {
       const existing = current.find((l) => l.productId === productId && l.sizeMl === sizeMl);
@@ -84,19 +105,19 @@ export function BagProvider({ children }: { children: ReactNode }) {
     setLines((current) => current.filter((l) => !(l.productId === productId && l.sizeMl === sizeMl)));
   }, []);
 
-  const clear = useCallback(() => setLines([]), []);
+  const clear = useCallback(() => { setLines([]); setBundles([]); }, []);
 
   const value = useMemo<BagContextValue>(
     () => ({
-      lines,
-      count: lines.reduce((sum, l) => sum + l.quantity, 0),
+      lines, bundles, addBundle, setBundleQuantity,
+      count: lines.reduce((sum, l) => sum + l.quantity, 0) + bundles.reduce((sum,l) => sum+l.quantity,0),
       ready,
       add,
       setQuantity,
       remove,
       clear,
     }),
-    [lines, ready, add, setQuantity, remove, clear],
+    [lines, bundles, addBundle, setBundleQuantity, ready, add, setQuantity, remove, clear],
   );
 
   return <BagContext.Provider value={value}>{children}</BagContext.Provider>;

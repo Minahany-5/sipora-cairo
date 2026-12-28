@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Banknote, Gift, Ruler, Truck } from "lucide-react";
 
+import { BundleCampaign } from "@/components/site/BundleCampaign";
 import { ChristmasHero, ChristmasSnow } from "@/components/site/Christmas";
 import { WhatsAppIcon } from "@/components/site/icons";
 import { ProductCard } from "@/components/site/ProductCard";
@@ -72,6 +73,7 @@ function Home() {
       {/* Christmas */}
       <ChristmasSnow />
       <ChristmasHero />
+      <BundleCampaign />
       <section className="px-3 pt-4">
         <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2.5rem] bg-linear-to-br from-rose via-cream to-mint px-6 pb-12 pt-14 text-plum sm:px-12 sm:pb-20 sm:pt-20 dark:from-accent dark:via-card dark:to-secondary dark:text-cream">
           <div className="relative z-10 max-w-xl animate-rise">

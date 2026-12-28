@@ -1,3 +1,4 @@
+import { bundlesQuery, bundleTotals } from "@/lib/bundles";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Minus, Plus, Trash2 } from "lucide-react";
@@ -40,19 +41,23 @@ function BagPage() {
   const prior = useQuery({ ...priorOrdersQuery(userId ?? ""), enabled: !!userId });
   const priorOrders = userId && prior.data !== undefined ? prior.data : null;
 
+  const bundleData = useQuery(bundlesQuery);
   if (!bag.ready) return <Loader label="Opening your bag…" />;
 
   const lines = resolveLines(bag.lines, products);
   const orderable = lines.filter((l) => l.orderable);
   const blocked = lines.some((l) => !l.orderable);
-  const totals = computeTotals({
+  const baseTotals = computeTotals({
     lines: orderable.map((l) => ({ unitPrice: l.product?.price_egp ?? 0, quantity: l.quantity })),
     priorOrders: priorOrders ?? 0,
     loyaltyDiscountPercent: settings.loyalty_discount_percent,
     deliveryFee: settings.delivery_fee_egp,
   });
 
-  if (lines.length === 0) {
+  const bt = bundleTotals(baseTotals, bag.bundles, bundleData.data ?? []);
+  const totals = { ...baseTotals, subtotal: bt.subtotal, deliveryFee: bt.deliveryFee, total: bt.total };
+  const bundleBlocked = bag.bundles.length > 0 && (bundleData.isPending || bt.blocked);
+  if (lines.length === 0 && bag.bundles.length === 0) {
     return (
       <PageShell title="Your bag">
         <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
@@ -73,6 +78,12 @@ function BagPage() {
     <PageShell title="Your bag">
       <div className="grid gap-6 md:grid-cols-[1.4fr_1fr] md:items-start">
         <ul className="space-y-3">
+          {bt.resolved.map(line => <li key={line.bundleId} className="rounded-3xl border bg-card p-4">
+            <p className="font-semibold">{line.bundle?.name ?? "Offer no longer available"}</p>
+            <p className="text-sm text-muted-foreground">{line.bundle?.tagline} · {line.quantity} ×</p>
+            {line.bundle && <p>{formatEGP(line.bundle.price_egp * line.quantity)}</p>}
+            <div className="mt-2 flex gap-2"><Button variant="outline" size="sm" onClick={() => bag.setBundleQuantity(line.bundleId,line.quantity-1)}>−</Button><Button variant="outline" size="sm" disabled={line.quantity >= 20} onClick={() => bag.setBundleQuantity(line.bundleId,line.quantity+1)}>+</Button><Button variant="ghost" size="sm" onClick={() => bag.setBundleQuantity(line.bundleId,0)}>Remove</Button></div>
+          </li>)}
           {lines.map((line) => (
             <li key={`${line.productId}-${line.sizeMl}`} className="flex gap-4 rounded-3xl border bg-card p-3">
               {line.product ? (
@@ -133,7 +144,7 @@ function BagPage() {
             <h2 className="text-2xl font-semibold">Summary</h2>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Bottles</dt>
+                <dt className="text-muted-foreground">Items</dt>
                 <dd>{formatEGP(totals.subtotal)}</dd>
               </div>
               {totals.discount > 0 && (
@@ -151,12 +162,12 @@ function BagPage() {
                 <dd>{formatEGP(totals.total)}</dd>
               </div>
             </dl>
-            {blocked && (
+            {(blocked || bundleBlocked) && (
               <p role="alert" className="mt-4 text-sm text-destructive">
-                Remove the bottles that are not available to continue.
+                Remove unavailable items or reduce their quantity to continue.
               </p>
             )}
-            {blocked || orderable.length === 0 ? (
+            {blocked || bundleBlocked || (orderable.length === 0 && bag.bundles.length === 0) ? (
               <Button size="lg" className="mt-5 w-full" disabled>
                 Checkout
               </Button>

@@ -1,3 +1,4 @@
+import { bundlesQuery, bundleTotals } from "@/lib/bundles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Banknote, Copy, Smartphone } from "lucide-react";
@@ -108,13 +109,17 @@ function CheckoutForm({ userId, defaultName }: { userId: string; defaultName: st
   }, [profile.data]);
 
   const lines = resolveLines(bag.lines, products);
-  const blocked = lines.some((l) => !l.orderable);
-  const totals = computeTotals({
+  const bundleData = useQuery(bundlesQuery);
+  const baseTotals = computeTotals({
     lines: lines.filter((l) => l.orderable).map((l) => ({ unitPrice: l.product?.price_egp ?? 0, quantity: l.quantity })),
     priorOrders: prior.data ?? 0,
     loyaltyDiscountPercent: settings.loyalty_discount_percent,
     deliveryFee: settings.delivery_fee_egp,
   });
+
+  const bt = bundleTotals(baseTotals, bag.bundles, bundleData.data ?? []);
+  const totals = { ...baseTotals, subtotal: bt.subtotal, deliveryFee: bt.deliveryFee, total: bt.total };
+  const blocked = lines.some(l => !l.orderable) || (bag.bundles.length > 0 && (bundleData.isPending || bt.blocked));
 
   const place = useMutation({
     mutationFn: async (input: { values: CheckoutFields; pin: LatLng }) => {
@@ -138,7 +143,7 @@ function CheckoutForm({ userId, defaultName }: { userId: string; defaultName: st
         _payment_method: method,
         _instapay_reference: method === "instapay" ? reference.trim() : "",
         _instapay_screenshot_path: screenshotPath,
-        _items: lines.map((l) => ({ product_id: l.productId, size_ml: l.sizeMl, quantity: l.quantity })),
+        _items: [...lines.map((l) => ({ product_id: l.productId, size_ml: l.sizeMl, quantity: l.quantity })), ...bag.bundles.map(l => ({ bundle_id: l.bundleId, quantity: l.quantity }))],
       });
       if (error) throw new Error(error.message);
       const orderNumber =
@@ -193,7 +198,7 @@ function CheckoutForm({ userId, defaultName }: { userId: string; defaultName: st
     place.mutate({ values: parsed.data, pin });
   };
 
-  if (lines.length === 0) {
+  if (lines.length === 0 && bag.bundles.length === 0) {
     if (placed.current) return <Loader label="Order placed…" />;
     return (
       <PageShell title="Checkout">
@@ -373,6 +378,7 @@ function CheckoutForm({ userId, defaultName }: { userId: string; defaultName: st
         <Card className="md:sticky md:top-24">
           <h2 className="text-2xl font-semibold">Your order</h2>
           <ul className="mt-4 divide-y text-sm">
+            {bt.resolved.map(line => <li key={line.bundleId} className="flex justify-between gap-3 py-2"><span>{line.bundle?.name ?? "Unavailable offer"} · {line.quantity} ×</span><span>{line.bundle ? formatEGP(line.bundle.price_egp * line.quantity) : "Unavailable"}</span></li>)}
             {lines.map((line) => (
               <li key={`${line.productId}-${line.sizeMl}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2">
                 <span className="min-w-0">
@@ -389,7 +395,7 @@ function CheckoutForm({ userId, defaultName }: { userId: string; defaultName: st
           </ul>
           <dl className="mt-2 space-y-2 border-t pt-4 text-sm">
             <div className="flex justify-between">
-              <dt className="text-muted-foreground">Bottles</dt>
+              <dt className="text-muted-foreground">Items</dt>
               <dd>{formatEGP(totals.subtotal)}</dd>
             </div>
             {totals.discount > 0 && (
@@ -409,7 +415,7 @@ function CheckoutForm({ userId, defaultName }: { userId: string; defaultName: st
           </dl>
           {blocked && (
             <p role="alert" className="mt-4 text-sm text-destructive">
-              A bottle in your bag is not available.{" "}
+              An item in your bag is not available.{" "}
               <Link to="/bag" className="underline">
                 Review your bag
               </Link>
