@@ -79,8 +79,15 @@ function BagPage() {
       <div className="grid gap-6 md:grid-cols-[1.4fr_1fr] md:items-start">
         <ul className="space-y-3">
           {bt.resolved.map(line => <li key={line.bundleId} className="rounded-3xl border bg-card p-4">
-            <p className="font-semibold">{line.bundle?.name ?? "Offer no longer available"}</p>
-            <p className="text-sm text-muted-foreground">{line.bundle?.tagline} · {line.quantity} ×</p>
+            <div className="flex items-start gap-4">
+              {line.bundle && (
+                <img src={line.bundle.image_path || "/bundle-year-end-2026.jpg"} alt={line.bundle.name} className="h-24 w-24 shrink-0 rounded-2xl object-contain bg-muted" loading="lazy" onError={(e) => { if (!e.currentTarget.src.endsWith("/bundle-year-end-2026.jpg")) e.currentTarget.src = "/bundle-year-end-2026.jpg"; }} />
+              )}
+              <div className="min-w-0">
+                <p className="font-semibold">{line.bundle?.name ?? "Offer no longer available"}</p>
+                <p className="text-sm text-muted-foreground">{line.bundle?.tagline} · {line.quantity} ×</p>
+              </div>
+            </div>
             {line.bundle && <p>{formatEGP(line.bundle.price_egp * line.quantity)}</p>}
             <div className="mt-2 flex gap-2"><Button variant="outline" size="sm" onClick={() => bag.setBundleQuantity(line.bundleId,line.quantity-1)}>−</Button><Button variant="outline" size="sm" disabled={line.quantity >= 20} onClick={() => bag.setBundleQuantity(line.bundleId,line.quantity+1)}>+</Button><Button variant="ghost" size="sm" onClick={() => bag.setBundleQuantity(line.bundleId,0)}>Remove</Button></div>
           </li>)}
