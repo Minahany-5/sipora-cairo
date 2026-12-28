@@ -9,7 +9,6 @@ const BULBS = Array.from({ length: 42 }, (_, index) => index);
 export function ChristmasLights() {
   return (
     <>
-      <div className="xmas-snowcap" aria-hidden="true" />
       <div className="xmas-lights" aria-hidden="true">
         {BULBS.map((bulb) => (
           <span key={bulb} />
