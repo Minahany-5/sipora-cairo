@@ -4,7 +4,7 @@ import { ShoppingBag, User } from "lucide-react";
 
 import { ChristmasLights } from "@/components/site/Christmas";
 import { Logo } from "@/components/site/Logo";
-import { SipoSpider } from "@/components/site/SipoSpider";
+import { SipoSwing } from "@/components/site/SipoSpider";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { lovable } from "@/integrations/lovable-client";
 import { useBag } from "@/lib/bag";
@@ -22,7 +22,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 px-3 pt-3 md:pt-[72px]">
       <div className="relative mx-auto max-w-6xl">
-      <div className="hidden md:block"><SipoSpider count={count} /></div>
+      <div className="hidden md:block"><SipoSwing count={count} /></div>
       <div className="glass mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-full pl-5 pr-2.5">
         <Link to="/" aria-label="SIPORA home" className="shrink-0">
           <Logo />

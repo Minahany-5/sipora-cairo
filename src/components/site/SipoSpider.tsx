@@ -95,3 +95,29 @@ export function SipoSpider({ count }: { count: number }) {
     </div>
   </div>;
 }
+
+// Desktop: the web is anchored to the bottom edge of the header.
+export function SipoSwing({ count }: { count: number }) {
+  const [message, setMessage] = useState('');
+  const previous = useRef(count);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const say = (text: string) => {
+    setMessage(text);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setMessage(''), 4000);
+  };
+  useEffect(() => {
+    if (count > previous.current) say(pick(added));
+    previous.current = count;
+  }, [count]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return <div className="sipo-swing-anchor">
+    <div className="sipo-swing-pendulum">
+      <div className="sipo-swing-thread" aria-hidden="true" />
+      {message && <div className="sipo-swing-bubble" dir="rtl" role="status">{message}</div>}
+      <button type="button" className="sipo-swing-character" aria-label="اتكلم مع سبايدي" onClick={() => say(pick(greetings))}>
+        <img src="/sipo-spider/hang.png" alt="" draggable={false} />
+      </button>
+    </div>
+  </div>;
+}
