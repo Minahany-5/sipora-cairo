@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
+import { ReviewsTab } from "@/components/admin/ReviewsTab";
 import { BundlesTab } from "@/components/admin/BundlesTab";
 import { MessagesTab } from "@/components/admin/MessagesTab";
 import { OrdersTab } from "@/components/admin/OrdersTab";
@@ -71,12 +72,14 @@ function AdminPage() {
           <TabsTrigger value="orders" className="rounded-full px-4 py-2">Orders</TabsTrigger>
           <TabsTrigger value="products" className="rounded-full px-4 py-2">Bottles</TabsTrigger>
           <TabsTrigger value="bundles" className="rounded-full px-4 py-2">Offers</TabsTrigger>
+          <TabsTrigger value="reviews" className="rounded-full px-4 py-2">Reviews</TabsTrigger>
           <TabsTrigger value="messages" className="rounded-full px-4 py-2">Messages</TabsTrigger>
           <TabsTrigger value="settings" className="rounded-full px-4 py-2">Settings</TabsTrigger>
         </TabsList>
         <TabsContent value="orders" className="mt-6"><OrdersTab /></TabsContent>
         <TabsContent value="products" className="mt-6"><ProductsTab /></TabsContent>
         <TabsContent value="bundles" className="mt-6"><BundlesTab /></TabsContent>
+        <TabsContent value="reviews" className="mt-6"><ReviewsTab /></TabsContent>
         <TabsContent value="messages" className="mt-6"><MessagesTab /></TabsContent>
         <TabsContent value="settings" className="mt-6"><SettingsTab /></TabsContent>
       </Tabs>

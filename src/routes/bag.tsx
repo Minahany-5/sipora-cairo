@@ -13,7 +13,7 @@ import { MAX_QUANTITY, useBag } from "@/lib/bag";
 import { resolveLines } from "@/lib/bag-lines";
 import { formatEGP, sizeLabel } from "@/lib/format";
 import { computeTotals } from "@/lib/pricing";
-import { priorOrdersQuery, productsQuery } from "@/lib/queries";
+import { productImageUrl, priorOrdersQuery, productsQuery } from "@/lib/queries";
 import { useSettings } from "@/lib/settings-context";
 
 export const Route = createFileRoute("/bag")({
@@ -80,8 +80,8 @@ function BagPage() {
         <ul className="space-y-3">
           {bt.resolved.map(line => <li key={line.bundleId} className="rounded-3xl border bg-card p-4">
             <div className="flex items-start gap-4">
-              {line.bundle && (
-                <img src={line.bundle.image_path || "/bundle-year-end-2026.jpg"} alt={line.bundle.name} className="h-24 w-24 shrink-0 rounded-2xl object-contain bg-muted" loading="lazy" onError={(e) => { if (!e.currentTarget.src.endsWith("/bundle-year-end-2026.jpg")) e.currentTarget.src = "/bundle-year-end-2026.jpg"; }} />
+              {line.bundle && (line.bundle.image_path || line.bundle.slug === "year-end-bundle-drop") && (
+                <img src={line.bundle.slug === "year-end-bundle-drop" && line.bundle.image_path === "bundle-year-end-2026.webp" ? "/bundle-year-end-2026.jpg" : (productImageUrl(line.bundle.image_path) || "/bundle-year-end-2026.jpg")} alt={line.bundle.name} className="h-24 w-24 shrink-0 rounded-2xl object-contain bg-muted" loading="lazy" onError={(e) => { if (!e.currentTarget.src.endsWith("/bundle-year-end-2026.jpg")) e.currentTarget.src = "/bundle-year-end-2026.jpg"; }} />
               )}
               <div className="min-w-0">
                 <p className="font-semibold">{line.bundle?.name ?? "Offer no longer available"}</p>

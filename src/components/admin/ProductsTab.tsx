@@ -4,6 +4,7 @@ import { Pencil, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { GalleryEditor } from "@/components/admin/GalleryEditor";
 import { Loader } from "@/components/site/Loader";
 import { Price } from "@/components/site/Price";
 import { ProductTile } from "@/components/site/ProductTile";
@@ -215,6 +216,7 @@ export function ProductsTab() {
                     <Pencil /> Edit
                   </Button>
                 </div>
+                <GalleryEditor key={product.id + product.updated_at} product={product} />
               </div>
             </li>
           ))}
