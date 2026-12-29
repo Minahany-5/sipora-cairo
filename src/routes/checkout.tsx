@@ -90,6 +90,12 @@ function CheckoutForm({ userId, defaultName }: { userId: string; defaultName: st
     const code = gameInput.trim().toUpperCase();
     setGameError("");
     if (!code) { setGameCode(""); setGamePercent(0); return; }
+    if (baseTotals.subtotal <= 0) {
+      setGameCode("");
+      setGamePercent(0);
+      setGameError("Spider Rush discounts apply to individual bottles only, not bundles. Add a bottle to use this code.");
+      return;
+    }
     setCheckingGame(true);
     try {
       const { data, error } = await supabase.rpc("preview_game_discount", { _code: code });
@@ -415,7 +421,19 @@ function CheckoutForm({ userId, defaultName }: { userId: string; defaultName: st
               </Button>
             </div>
             {gameError && <p role="alert" className="text-sm text-destructive">{gameError}</p>}
-            {gameCode && <p className="text-sm text-aqua">{gamePercent}% code verified. The better of game and loyalty discounts applies to single bottles only.</p>}
+            {gameCode && (
+              <p className="text-sm text-aqua">
+                {gamePercent}% code verified.{" "}
+                {gameDiscount > baseTotals.discount
+                  ? "Your Spider Rush discount will be applied to individual bottles only."
+                  : "Your loyalty discount is at least as good, so it will be applied instead. This game code remains unused."}
+              </p>
+            )}
+            {baseTotals.subtotal <= 0 && (
+              <p className="text-xs text-muted-foreground">
+                Spider Rush codes work on individual bottles only; bundles and delivery are excluded.
+              </p>
+            )}
           </div>
           <ul className="mt-4 divide-y text-sm">
             {bt.resolved.map(line => <li key={line.bundleId} className="flex justify-between gap-3 py-2"><span>{line.bundle?.name ?? "Unavailable offer"} · {line.quantity} ×</span><span>{line.bundle ? formatEGP(line.bundle.price_egp * line.quantity) : "Unavailable"}</span></li>)}
