@@ -134,6 +134,61 @@ export type Database = {
         }
         Relationships: []
       }
+      game_discount_codes: {
+        Row: {
+          code: string
+          created_at: string
+          earned_points: number | null
+          id: string
+          percent: number
+          reward_source: string
+          source_session_id: string | null
+          used_at: string | null
+          used_order_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          earned_points?: number | null
+          id?: string
+          percent: number
+          reward_source?: string
+          source_session_id?: string | null
+          used_at?: string | null
+          used_order_id?: string | null
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          earned_points?: number | null
+          id?: string
+          percent?: number
+          reward_source?: string
+          source_session_id?: string | null
+          used_at?: string | null
+          used_order_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_discount_codes_source_session_id_fkey"
+            columns: ["source_session_id"]
+            isOneToOne: false
+            referencedRelation: "spider_rush_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_discount_codes_used_order_id_fkey"
+            columns: ["used_order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invitations: {
         Row: {
           created_at: string
@@ -298,18 +353,54 @@ export type Database = {
         Relationships: []
       }
       product_reviews: {
-        Row: { id: string; product_id: string; user_id: string; rating: number; comment: string; approved: boolean; created_at: string }
-        Insert: { id?: string; product_id: string; user_id: string; rating: number; comment?: string; approved?: boolean; created_at?: string }
-        Update: { rating?: number; comment?: string; approved?: boolean }
-        Relationships: []
+        Row: {
+          approved: boolean
+          comment: string
+          created_at: string
+          id: string
+          product_id: string
+          rating: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved?: boolean
+          comment?: string
+          created_at?: string
+          id?: string
+          product_id: string
+          rating: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          approved?: boolean
+          comment?: string
+          created_at?: string
+          id?: string
+          product_id?: string
+          rating?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_reviews_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       products: {
         Row: {
           color_name: string
           created_at: string
           description: string
-          id: string
           gallery_paths: string[]
+          id: string
           image_path: string | null
           is_available: boolean
           is_visible: boolean
@@ -327,8 +418,8 @@ export type Database = {
           color_name: string
           created_at?: string
           description?: string
-          id?: string
           gallery_paths?: string[]
+          id?: string
           image_path?: string | null
           is_available?: boolean
           is_visible?: boolean
@@ -345,8 +436,8 @@ export type Database = {
           color_name?: string
           created_at?: string
           description?: string
-          id?: string
           gallery_paths?: string[]
+          id?: string
           image_path?: string | null
           is_available?: boolean
           is_visible?: boolean
@@ -390,6 +481,59 @@ export type Database = {
           latitude?: number | null
           longitude?: number | null
           phone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      spider_rush_sessions: {
+        Row: {
+          awarded_points: number
+          claimed_coins: number | null
+          created_at: string
+          finished_at: string | null
+          id: string
+          started_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          awarded_points?: number
+          claimed_coins?: number | null
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          awarded_points?: number
+          claimed_coins?: number | null
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      spider_rush_wallets: {
+        Row: {
+          points_balance: number
+          points_earned_total: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          points_balance?: number
+          points_earned_total?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          points_balance?: number
+          points_earned_total?: number
           updated_at?: string
           user_id?: string
         }
@@ -453,36 +597,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      preview_game_discount: {
-        Args: { _code: string }
-        Returns: number
-      }
       admin_issue_game_discount: {
-        Args: { _user_id: string; _percent: number }
+        Args: { _percent: number; _user_id: string }
         Returns: string
       }
-      place_order_with_game: {
-        Args: {
-          _address: string
-          _customer_name: string
-          _instapay_reference: string
-          _instapay_screenshot_path: string
-          _items: Json
-          _latitude: number
-          _longitude: number
-          _notes: string
-          _payment_method: Database["public"]["Enums"]["payment_method"]
-          _phone: string
-          _game_code: string
-        }
-        Returns: Json
-      }
-
-      save_catalog_bundle: {
-        Args: { _id: string | null; _name: string; _tagline: string; _price: number; _free: boolean; _active: boolean; _start: string; _end: string; _quantity: number | null; _image: string | null; _extra: string[]; _items: Json }
-        Returns: string
-      }
-
       bundle_sales: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -513,6 +631,60 @@ export type Database = {
         }
         Returns: Json
       }
+      place_order_with_game: {
+        Args: {
+          _address: string
+          _customer_name: string
+          _game_code: string
+          _instapay_reference: string
+          _instapay_screenshot_path: string
+          _items: Json
+          _latitude: number
+          _longitude: number
+          _notes: string
+          _payment_method: Database["public"]["Enums"]["payment_method"]
+          _phone: string
+        }
+        Returns: Json
+      }
+      preview_game_discount: { Args: { _code: string }; Returns: number }
+      save_catalog_bundle: {
+        Args: {
+          _active: boolean
+          _end: string
+          _extra: string[]
+          _free: boolean
+          _id: string
+          _image: string
+          _items: Json
+          _name: string
+          _price: number
+          _quantity: number
+          _start: string
+          _tagline: string
+        }
+        Returns: string
+      }
+      spider_rush_abandon: { Args: { _session_id: string }; Returns: boolean }
+      spider_rush_admin_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active_code: string
+          active_percent: number
+          customer_name: string
+          email: string
+          games_played: number
+          last_play: string
+          points_balance: number
+          points_earned_total: number
+          user_id: string
+        }[]
+      }
+      spider_rush_finish: {
+        Args: { _claimed_coins: number; _session_id: string }
+        Returns: Json
+      }
+      spider_rush_start: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       app_role: "admin" | "user"
