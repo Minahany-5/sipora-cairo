@@ -15,7 +15,7 @@ export function SpiderTunnel(){
  useEffect(()=>{if(!open)return;const down=(e:KeyboardEvent)=>{if(e.code==='Escape'){close();return}if(mode==='play'&&(e.code==='Space'||e.code==='ArrowUp')){e.preventDefault();if(!e.repeat){held.current=true;pressed.current=true}}};const up=(e:KeyboardEvent)=>{if(e.code==='Space'||e.code==='ArrowUp')held.current=false};const blur=()=>{held.current=false;pressed.current=false;if(audio.current)audio.current.pause()};window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',blur);return()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur)}},[open,mode]);
  useEffect(()=>{if(!open||mode!=='play')return;const c=canvas.current,ctx=c?.getContext('2d');if(!c||!ctx)return;
  const sprites:Record<string,HTMLImageElement>={};for(const name of ['run','jump','hang']){const img=new Image();img.src='/sipo-spider/'+name+'.png';sprites[name]=img;}
- let frame=0,last=0,acc=0,dist=0,y=G,vy=0,ground=true,coyote=.09,buffer=0,swing=0,hold=0,anchor=0,scoreN=0,next=320,seed=Date.now()>>>0,flash=0,dead=false,stage=1,pattern=0;
+ let frame=0,last=0,acc=0,dist=0,y=G,vy=0,ground=true,coyote=.09,buffer=0,swing=0,hold=0,webUsed=false,anchor=0,scoreN=0,next=320,seed=Date.now()>>>0,flash=0,dead=false,stage=1,pattern=0;
  let obs:Ob[]=[],coins:Coin[]=[];
  const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
  const speed=()=>Math.min(355,175+scoreN*1.65);
@@ -37,14 +37,14 @@ export function SpiderTunnel(){
  const step=(dt:number)=>{
   const v=speed();dist+=v*dt;spawn();
   const newStage=1+Math.floor(scoreN/10);if(newStage!==stage){stage=newStage;setLevel(stage);flash=.5;}
-  if(pressed.current){buffer=.11;pressed.current=false}
+  if(pressed.current){buffer=.11;pressed.current=false;webUsed=false;}
   coyote=ground?.085:Math.max(0,coyote-dt);
   if(buffer>0&&coyote>0){vy=-365;ground=false;coyote=0;buffer=0;swing=0;hold=0;}
   buffer=Math.max(0,buffer-dt);
-  if(held.current&&!ground){hold+=dt;if(hold>.16&&vy> -90&&swing===0){swing=.001;anchor=dist+P+40;}}
-  if(!held.current){hold=0;swing=0;}
+  if(held.current&&!ground){hold+=dt;if(hold>.16&&vy> -90&&swing===0&&!webUsed){swing=.001;webUsed=true;anchor=dist+P+40;}}
+  if(!held.current){hold=0;swing=0;webUsed=false;}
   const oldY=y;
-  if(swing>0){swing+=dt;const target=G-58-25*Math.sin(Math.min(1,swing/.65)*Math.PI);y+=(target-y)*Math.min(1,dt*10);vy=0;if(swing>.65)swing=0;}
+  if(swing>0){swing+=dt;const target=G-58-25*Math.sin(Math.min(1,swing/.65)*Math.PI);y+=(target-y)*Math.min(1,dt*10);vy=0;if(swing>.65){swing=0;vy=110;}}
   else{vy+=920*dt;y+=vy*dt;}
   const foot=dist+P,overGap=obs.some(o=>o.kind==='gap'&&foot+5>o.x&&foot-5<o.x+o.w);
   ground=false;if(y>=G&&!overGap&&oldY<=G+2){y=G;vy=0;ground=true;}
