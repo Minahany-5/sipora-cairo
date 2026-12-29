@@ -379,3 +379,14 @@ body::before {
     radial-gradient(40rem 32rem at 30% 100%, color-mix(in oklab, var(--mint) 60%, transparent), transparent 70%);
 }
 .dark body::before { opacity: 0.25; }
+
+/* Prevent accidental selection while browsing and playing. */
+html, body, body * {
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* Keep forms, search, and editable content usable. */
+input, textarea, [contenteditable="true"], [contenteditable="true"] * {
+  -webkit-user-select: text;
+  user-select: text;
+}
