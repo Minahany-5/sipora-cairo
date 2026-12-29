@@ -1,50 +1,89 @@
 import { useEffect, useRef, useState } from 'react';
 
-const W=480,H=270,G=224,P=90,STEP=1/120;
-type Thing={x:number,y:number,kind:'coin'|'box'|'gap',taken?:boolean};
+const W=480,H=270,G=220,P=88,STEP=1/120;
+type Ob={x:number,kind:'crate'|'gap'|'stack'|'bar',w:number,h:number};
+type Coin={x:number,y:number,taken:boolean};
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 export function SpiderTunnel(){
- const [open,setOpen]=useState(false),[mode,setMode]=useState<'intro'|'play'|'end'>('intro'),[score,setScore]=useState(0),[best,setBest]=useState(0);
- const canvas=useRef<HTMLCanvasElement>(null),held=useRef(false),pressed=useRef(false);
- useEffect(()=>{try{setBest(Number(localStorage.getItem('sipora-tunnel-best')||0));if(!sessionStorage.getItem('sipora-tunnel-seen'))setOpen(true)}catch{}},[]);
- const close=()=>{held.current=false;pressed.current=false;setOpen(false);setMode('intro');try{sessionStorage.setItem('sipora-tunnel-seen','1')}catch{}};
+ const [open,setOpen]=useState(false),[mode,setMode]=useState<'intro'|'play'|'end'>('intro');
+ const [score,setScore]=useState(0),[best,setBest]=useState(0),[muted,setMuted]=useState(false),[level,setLevel]=useState(1);
+ const canvas=useRef<HTMLCanvasElement>(null),held=useRef(false),pressed=useRef(false),audio=useRef<HTMLAudioElement>(null),muteRef=useRef(false);
+ const stop=()=>{held.current=false;pressed.current=false;if(audio.current){audio.current.pause();audio.current.currentTime=0}};
+ const close=()=>{stop();setOpen(false);setMode('intro');try{sessionStorage.setItem('sipora-tunnel-seen','1')}catch{}};
  const show=()=>{setMode('intro');setOpen(true)};
- useEffect(()=>{window.addEventListener('sipora-open-arcade',show);return()=>window.removeEventListener('sipora-open-arcade',show)},[]);
- useEffect(()=>{if(!open)return;const down=(e:KeyboardEvent)=>{if(e.code==='Escape'){close();return}if(mode==='play'&&(e.code==='Space'||e.code==='ArrowUp')){e.preventDefault();if(!e.repeat){held.current=true;pressed.current=true}}};const up=(e:KeyboardEvent)=>{if(e.code==='Space'||e.code==='ArrowUp')held.current=false};const blur=()=>{held.current=false;pressed.current=false};window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',blur);return()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur)}},[open,mode]);
+ useEffect(()=>{try{setBest(Number(localStorage.getItem('sipora-tunnel-best')||0));if(!sessionStorage.getItem('sipora-tunnel-seen'))setOpen(true)}catch{};window.addEventListener('sipora-open-arcade',show);return()=>window.removeEventListener('sipora-open-arcade',show)},[]);
+ useEffect(()=>{if(!open)return;const down=(e:KeyboardEvent)=>{if(e.code==='Escape'){close();return}if(mode==='play'&&(e.code==='Space'||e.code==='ArrowUp')){e.preventDefault();if(!e.repeat){held.current=true;pressed.current=true}}};const up=(e:KeyboardEvent)=>{if(e.code==='Space'||e.code==='ArrowUp')held.current=false};const blur=()=>{held.current=false;pressed.current=false;if(audio.current)audio.current.pause()};window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',blur);return()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur)}},[open,mode]);
  useEffect(()=>{if(!open||mode!=='play')return;const c=canvas.current,ctx=c?.getContext('2d');if(!c||!ctx)return;
- const sprites:Record<string,HTMLImageElement>={};for(const name of ['run','jump','hang','idle']){const img=new Image();img.src='/sipo-spider/'+name+'.png';sprites[name]=img;}
- let frame=0,last=0,acc=0,dist=0,y=G,vy=0,ground=true,coyote=.1,buffer=0,hold=0,swing=0,anchor=0,scoreN=0,next=330,seed=12345,flash=0,dead=false,things:Thing[]=[];
+ const sprites:Record<string,HTMLImageElement>={};for(const name of ['run','jump','hang']){const img=new Image();img.src='/sipo-spider/'+name+'.png';sprites[name]=img;}
+ let frame=0,last=0,acc=0,dist=0,y=G,vy=0,ground=true,coyote=.09,buffer=0,swing=0,hold=0,anchor=0,scoreN=0,next=320,seed=Date.now()>>>0,flash=0,dead=false,stage=1,pattern=0;
+ let obs:Ob[]=[],coins:Coin[]=[];
  const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
- const spawn=()=>{while(next<dist+W+100){const x=next,kind=rand()<.38?'gap':'box';things.push({x,y:G,kind});for(let i=0;i<4;i++)things.push({x:x-76+i*23,y:G-42-Math.sin(i/3*Math.PI)*30,kind:'coin'});next+=220+rand()*90}};
- const end=()=>{if(dead)return;dead=true;setScore(scoreN);setBest(b=>{const n=Math.max(b,scoreN);try{localStorage.setItem('sipora-tunnel-best',String(n))}catch{}return n});setMode('end')};
- const step=(dt:number)=>{const speed=Math.min(290,135+dist*.009);dist+=speed*dt;spawn();if(pressed.current){buffer=.12;pressed.current=false}buffer=Math.max(0,buffer-dt);coyote=ground?.1:Math.max(0,coyote-dt);
- if(buffer>0&&coyote>0){vy=-335;ground=false;coyote=0;buffer=0;swing=0;hold=0;}
- if(held.current&&!ground){hold+=dt;if(hold>.14&&!swing&&vy> -100){swing=.001;anchor=dist+P+42;}}
- if(!held.current){hold=0;swing=0;}
- const oldY=y;if(swing){swing+=dt;const target=G-55-30*Math.sin(Math.min(1,swing/.7)*Math.PI);y+=(target-y)*Math.min(1,dt*9);vy=0;if(swing>.7)swing=0;}else{vy+=850*dt;y+=vy*dt;}
- const gap=things.some(t=>t.kind==='gap'&&dist+P>=t.x&&dist+P<t.x+68);ground=false;if(y>=G&&!gap&&oldY<=G+2){y=G;vy=0;ground=true;}
- if(y>H+15){end();return;}
- for(const t of things){const x=t.x-dist;if(t.kind==='coin'&&!t.taken&&Math.abs(x-P)<18&&Math.abs(t.y-(y-23))<25){t.taken=true;scoreN++;setScore(scoreN);flash=.2;}
- if(t.kind==='box'&&x<P+10&&x+30>P-9&&y>G-27&&y-40<G){end();return;}}
- things=things.filter(t=>t.x-dist>-100);flash=Math.max(0,flash-dt);
+ const speed=()=>Math.min(355,175+scoreN*1.65);
+ const spawn=()=>{while(next<dist+W+100){
+  const difficulty=Math.min(1,scoreN/65),x=next;
+  const r=rand();let kind:Ob['kind']=r<.28?'gap':r<.48?'crate':r<.68?'stack':'bar';
+  if(scoreN<4)kind=r<.5?'crate':'gap';
+  const w=kind==='gap'?58+difficulty*20:kind==='bar'?34:kind==='stack'?30:26;
+  const h=kind==='stack'?48:kind==='bar'?24:32;
+  obs.push({x,kind,w,h});
+  // Coins trace a readable arc, but do not force a collision.
+  const n=3+Math.floor(rand()*3);for(let i=0;i<n;i++)coins.push({x:x-67+i*(w+95)/(n-1),y:G-30-Math.sin(i/(n-1)*Math.PI)*(kind==='stack'?65:46),taken:false});
+  // Later patterns combine obstacles with short, speed-aware recovery windows.
+  const v=speed();const recovery= Math.max(48,v*(.48-difficulty*.13));
+  next=x+w+recovery+rand()*32;pattern++;
+  if(scoreN>=12&&pattern%4===0){obs.push({x:next,kind:'crate',w:26,h:32});next+=26+Math.max(65,v*.43);}
+ }};
+ const end=()=>{if(dead)return;dead=true;stop();setScore(scoreN);setBest(b=>{const n=Math.max(b,scoreN);try{localStorage.setItem('sipora-tunnel-best',String(n))}catch{}return n});setMode('end')};
+ const step=(dt:number)=>{
+  const v=speed();dist+=v*dt;spawn();
+  const newStage=1+Math.floor(scoreN/10);if(newStage!==stage){stage=newStage;setLevel(stage);flash=.5;}
+  if(pressed.current){buffer=.11;pressed.current=false}
+  coyote=ground?.085:Math.max(0,coyote-dt);
+  if(buffer>0&&coyote>0){vy=-365;ground=false;coyote=0;buffer=0;swing=0;hold=0;}
+  buffer=Math.max(0,buffer-dt);
+  if(held.current&&!ground){hold+=dt;if(hold>.16&&vy> -90&&swing===0){swing=.001;anchor=dist+P+40;}}
+  if(!held.current){hold=0;swing=0;}
+  const oldY=y;
+  if(swing>0){swing+=dt;const target=G-58-25*Math.sin(Math.min(1,swing/.65)*Math.PI);y+=(target-y)*Math.min(1,dt*10);vy=0;if(swing>.65)swing=0;}
+  else{vy+=920*dt;y+=vy*dt;}
+  const foot=dist+P,overGap=obs.some(o=>o.kind==='gap'&&foot+5>o.x&&foot-5<o.x+o.w);
+  ground=false;if(y>=G&&!overGap&&oldY<=G+2){y=G;vy=0;ground=true;}
+  if(y>H+10){end();return;}
+  for(const o of obs){if(o.kind==='gap')continue;const left=foot-8,right=foot+8;
+   const top=o.kind==='bar'?G-62:G-o.h,bottom=o.kind==='bar'?G-38:G;
+   if(right>o.x+2&&left<o.x+o.w-2&&y>top+3&&y-34<bottom-2){end();return;}
+  }
+  for(const coin of coins){if(!coin.taken&&Math.abs(coin.x-foot)<17&&Math.abs(coin.y-(y-20))<23){coin.taken=true;scoreN++;setScore(scoreN);flash=.15;}}
+  obs=obs.filter(o=>o.x+o.w>dist-50);coins=coins.filter(o=>o.x>dist-50);flash=Math.max(0,flash-dt);
  };
  const rect=(x:number,y:number,w:number,h:number,color:string)=>{ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)};
+ const disc=(x:number,y:number,r:number,color:string)=>{ctx.fillStyle=color;ctx.beginPath();ctx.arc(Math.round(x),Math.round(y),r,0,Math.PI*2);ctx.fill()};
  const draw=()=>{ctx.imageSmoothingEnabled=false;rect(0,0,W,H,'#101a30');
- // Distant windows, midground pipes and near track move at distinct speeds.
- for(let i=-1;i<10;i++){const x=i*64-(dist*.15%64);rect(x,40,62,160,'#17263e');rect(x+5,47,48,3,'#253a55');rect(x+12,62,4,120,'#20334c');rect(x+24,84,24,42,'#111e33');rect(x+27,88,18,3,'#35516b');rect(x+28,96,4,17,'#29445e');rect(x+36,96,5,17,'#29445e');}
- for(let i=-1;i<12;i++){const x=i*48-(dist*.38%48);rect(x,0,46,16,'#31435b');rect(x+2,16,40,5,'#203149');rect(x+6,21,5,13,'#40546c');rect(x+7,32,7,3,'#f4bc69');rect(x+29,25,10,3,'#65809a');}
- for(let i=-1;i<10;i++){const x=i*64-(dist%64);rect(x,G,63,7,'#8da0ae');rect(x,G+7,63,5,'#40566e');rect(x,G+12,63,35,'#1d3049');rect(x+8,G+17,30,3,'#2b4058');rect(x+5,G+2,3,3,'#455b70');}
- for(const t of things){const x=Math.round(t.x-dist);if(x<-80||x>W+30)continue;if(t.kind==='gap'){rect(x,G,68,46,'#080f20');rect(x,G,4,5,'#e2a454');rect(x+64,G,4,5,'#e2a454');}else if(t.kind==='box'){rect(x,G-32,30,32,'#101727');rect(x+2,G-30,26,28,'#aa5941');rect(x+5,G-27,20,4,'#ef9a5d');rect(x+5,G-19,20,3,'#723c35');rect(x+12,G-23,5,16,'#f1b66d');}else if(!t.taken){const glint=Math.round(Math.sin(dist*.08+x)*2);rect(x-7,t.y-7,14,14,'#8f5122');rect(x-5,t.y-8,10,14,'#ffcc52');rect(x-2,t.y-5,4,8,'#fff2a0');rect(x+5,t.y-8+glint,2,2,'#fff7cf');}}
- const py=Math.round(y);rect(P-12,G+1,25,3,'#243448');if(swing){ctx.strokeStyle='#d8f4ff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(Math.round(anchor-dist),15);ctx.lineTo(P+4,py-38);ctx.stroke();}
- const sprite=sprites[swing?'hang':ground?'run':'jump'];const bob=ground?Math.round(Math.sin(dist*.16)*1.5):0;if(sprite?.complete&&sprite.naturalWidth){const height=55,width=Math.round(height*sprite.naturalWidth/sprite.naturalHeight);ctx.drawImage(sprite,P-width/2,py-height+bob,width,height);}else{rect(P-9,py-40,18,20,'#e63b48');rect(P-7,py-20,14,20,'#28568c');}
- if(flash>0){rect(P+14,py-43,3,3,'#ffe38b');rect(P+20,py-36,3,3,'#ffe38b');}
+ for(let i=-1;i<10;i++){const x=i*64-dist*.15%64;rect(x,40,62,160,'#17263e');rect(x+5,47,48,3,'#253a55');rect(x+12,62,4,120,'#20334c');rect(x+24,84,24,42,'#111e33');rect(x+27,88,18,3,'#35516b');}
+ for(let i=-1;i<12;i++){const x=i*48-dist*.38%48;rect(x,0,46,16,'#31435b');rect(x+2,16,40,5,'#203149');rect(x+6,21,5,13,'#40546c');rect(x+7,32,7,3,'#f4bc69');}
+ for(let i=-1;i<10;i++){const x=i*64-dist%64;rect(x,G,63,7,'#8da0ae');rect(x,G+7,63,5,'#40566e');rect(x,G+12,63,35,'#1d3049');rect(x+8,G+17,30,3,'#2b4058');}
+ for(const o of obs){const x=Math.round(o.x-dist);if(x< -90||x>W+40)continue;
+ if(o.kind==='gap'){rect(x,G,o.w,50,'#080f20');rect(x,G,4,5,'#e2a454');rect(x+o.w-4,G,4,5,'#e2a454');}
+ else if(o.kind==='bar'){rect(x,G-62,o.w,24,'#9a4c42');rect(x,G-62,o.w,4,'#ffb36a');rect(x+4,G-38,4,38,'#52677c');}
+ else{rect(x,G-o.h,o.w,o.h,'#101727');rect(x+2,G-o.h+2,o.w-4,o.h-2,'#aa5941');rect(x+5,G-o.h+5,o.w-10,4,'#ef9a5d');rect(x+o.w/2-2,G-o.h+9,4,o.h-12,'#f1b66d');}}
+ for(const coin of coins){if(coin.taken)continue;const x=coin.x-dist;if(x< -12||x>W+12)continue;const y=coin.y+Math.sin(dist*.06+coin.x)*1.5;
+ // Circular coins with a round rim, inner face and highlight.
+ disc(x,y,9,'#704018');disc(x,y-1,8,'#e99b24');disc(x,y-1,6,'#ffdb62');disc(x-2,y-3,2,'#fff5bf');rect(x-1,y-3,2,5,'#d28a23');}
+ const py=Math.round(y);rect(P-12,G+1,25,3,'#243448');
+ if(swing){ctx.strokeStyle='#d8f4ff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(anchor-dist,15);ctx.lineTo(P+4,py-38);ctx.stroke();}
+ const sprite=sprites[swing?'hang':ground?'run':'jump'];const bob=ground?Math.round(Math.sin(dist*.16)*1.5):0;
+ if(sprite?.complete&&sprite.naturalWidth){const h=55,w=Math.round(h*sprite.naturalWidth/sprite.naturalHeight);ctx.drawImage(sprite,P-w/2,py-h+bob,w,h);}else{rect(P-9,py-40,18,20,'#e63b48');rect(P-7,py-20,14,20,'#28568c');}
+ if(flash>0){disc(P+16,py-39,3,'#ffe38b');disc(P+22,py-32,2,'#ffe38b');}
  };
- const tick=(now:number)=>{if(dead)return;const dt=last?Math.min(.05,(now-last)/1000):0;last=now;acc+=dt;while(acc>=STEP&&!dead){step(STEP);acc-=STEP}draw();if(!dead)frame=requestAnimationFrame(tick)};frame=requestAnimationFrame(tick);return()=>{cancelAnimationFrame(frame);held.current=false;pressed.current=false};
+ const tick=(now:number)=>{if(dead)return;const dt=last?Math.min(.05,(now-last)/1000):0;last=now;acc+=dt;while(acc>=STEP&&!dead){step(STEP);acc-=STEP}if(!dead){draw();frame=requestAnimationFrame(tick)}};frame=requestAnimationFrame(tick);
+ return()=>{cancelAnimationFrame(frame);held.current=false;pressed.current=false};
  },[open,mode]);
- const start=()=>{held.current=false;pressed.current=false;setScore(0);setMode('play')};
- return <><button onClick={show} className="fixed bottom-24 right-4 z-40 rounded-full bg-red-600 px-4 py-2 text-sm font-bold text-white shadow-lg md:bottom-5" aria-label="Open Spider Tunnel game">Spider Rush</button>
+ const start=()=>{held.current=false;pressed.current=false;setScore(0);setLevel(1);setMode('play');if(audio.current&&!muteRef.current){audio.current.currentTime=0;void audio.current.play().catch(()=>{});}};
+ const toggle=()=>{const next=!muted;setMuted(next);muteRef.current=next;if(audio.current){audio.current.muted=next;if(!next&&mode==='play')void audio.current.play().catch(()=>{});}};
+ return <><audio ref={audio} src="/audio/love-me.mp3" loop preload="none"/>
+ <button onClick={show} className="fixed bottom-24 right-4 z-40 rounded-full bg-red-600 px-4 py-2 text-sm font-bold text-white shadow-lg md:bottom-5" aria-label="Open Spider Tunnel game">Spider Rush</button>
  {open&&<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3" role="dialog" aria-modal="true" aria-label="Spider Tunnel Rush" onClick={close}><div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-600 bg-[#101a30] text-white shadow-2xl" onClick={e=>e.stopPropagation()}>
- <div className="flex items-center justify-between px-4 py-3"><strong className="tracking-widest">SPIDER TUNNEL RUSH</strong><button className="rounded-full bg-slate-700 px-3 py-1" onClick={close} aria-label="Close game">✕</button></div>
- {mode==='play'?<><div className="flex justify-between px-4 pb-2 text-sm"><span>Coins: {score}</span><span>Best: {best}</span></div><canvas ref={canvas} width={W} height={H} className="block w-full touch-none select-none" style={{imageRendering:'pixelated'}} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);held.current=true;pressed.current=true}} onPointerUp={()=>{held.current=false}} onPointerCancel={()=>{held.current=false}} onLostPointerCapture={()=>{held.current=false}}/><p className="p-3 text-center text-xs" dir="rtl">اضغط للقفز • دوس مطول للتأرجح بالخيط</p></>:<div className="space-y-4 p-6 text-center" dir="rtl"><h2 className="text-2xl font-bold">{mode==='end'?'الجولة خلصت!':'تحدي سبايدر في النفق'}</h2><p>{mode==='end'?`جمعت ${score} عملة! أفضل نتيجة: ${best}`:'اجري، اقفز واتعلق بالخيط واجمع العملات. تقدر تكسر الرقم القياسي؟'}</p><p className="text-sm text-slate-300">نسخة تجريبية — النقاط لا تمنح خصمًا فعليًا حاليًا.</p><button onClick={start} className="rounded-xl bg-red-600 px-8 py-3 font-bold">{mode==='end'?'العب تاني':'ابدأ اللعب'}</button></div>}
+ <div className="flex items-center justify-between gap-2 px-4 py-3"><strong className="tracking-widest">SPIDER TUNNEL RUSH</strong><div className="flex gap-2"><button onClick={toggle} className="rounded-full bg-slate-700 px-3 py-1" aria-label={muted?'Enable music':'Mute music'}>{muted?'🔇':'🔊'}</button><button className="rounded-full bg-slate-700 px-3 py-1" onClick={close} aria-label="Close game">✕</button></div></div>
+ {mode==='play'?<><div className="flex justify-between px-4 pb-2 text-sm"><span>Coins: {score}</span><span>Level: {level}</span><span>Best: {best}</span></div><canvas ref={canvas} width={W} height={H} className="block w-full touch-none select-none" style={{imageRendering:'pixelated'}} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);held.current=true;pressed.current=true}} onPointerUp={()=>{held.current=false}} onPointerCancel={()=>{held.current=false}} onLostPointerCapture={()=>{held.current=false}}/><p className="p-3 text-center text-xs" dir="rtl">اضغط للقفز • دوس مطول للتأرجح بالخيط</p></>:<div className="space-y-4 p-6 text-center" dir="rtl"><h2 className="text-2xl font-bold">{mode==='end'?'الجولة خلصت!':'تحدي سبايدر في النفق'}</h2><p>{mode==='end'?`جمعت ${score} عملة! أفضل نتيجة: ${best}`:'اجري واقفز فوق العوائق واتعلق بالخيط. السرعة والتحديات بتزيد مع العملات.'}</p><p className="text-sm text-slate-300">نسخة تجريبية — النقاط لا تمنح خصمًا فعليًا حاليًا.</p><button onClick={start} className="rounded-xl bg-red-600 px-8 py-3 font-bold">{mode==='end'?'العب تاني':'ابدأ اللعب'}</button></div>}
  </div></div>}</>;
 }
