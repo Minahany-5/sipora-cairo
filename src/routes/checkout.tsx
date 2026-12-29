@@ -80,6 +80,28 @@ function CheckoutForm({ userId, defaultName }: { userId: string; defaultName: st
   const [screenshot, setScreenshot] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const placed = useRef(false);
+  const [gameInput, setGameInput] = useState("");
+  const [gameCode, setGameCode] = useState("");
+  const [gamePercent, setGamePercent] = useState(0);
+  const [gameError, setGameError] = useState("");
+  const [checkingGame, setCheckingGame] = useState(false);
+
+  const applyGame = async () => {
+    const code = gameInput.trim().toUpperCase();
+    setGameError("");
+    if (!code) { setGameCode(""); setGamePercent(0); return; }
+    setCheckingGame(true);
+    try {
+      const { data, error } = await supabase.rpc("preview_game_discount", { _code: code });
+      if (error) throw new Error(error.message);
+      if (typeof data !== "number" || data < 1 || data > 50) throw new Error("Invalid or used game code.");
+      setGameCode(code);
+      setGamePercent(data);
+    } catch (e) {
+      setGameCode(""); setGamePercent(0);
+      setGameError(e instanceof Error ? e.message : "Could not check code.");
+    } finally { setCheckingGame(false); }
+  };
 
   const prior = useQuery(priorOrdersQuery(userId));
   const profile = useQuery({
@@ -118,7 +140,11 @@ function CheckoutForm({ userId, defaultName }: { userId: string; defaultName: st
   });
 
   const bt = bundleTotals(baseTotals, bag.bundles, bundleData.data ?? []);
-  const totals = { ...baseTotals, subtotal: bt.subtotal, deliveryFee: bt.deliveryFee, total: bt.total };
+  const gameDiscount = Math.round(baseTotals.subtotal * gamePercent / 100);
+  const useGame = gameDiscount > baseTotals.discount;
+  const discount = useGame ? gameDiscount : baseTotals.discount;
+  const totals = { ...baseTotals, discount, discountPercent: useGame ? gamePercent : baseTotals.discountPercent,
+    subtotal: bt.subtotal, deliveryFee: bt.deliveryFee, total: bt.total + baseTotals.discount - discount };
   const blocked = lines.some(l => !l.orderable) || (bag.bundles.length > 0 && (bundleData.isPending || bt.blocked));
 
   const place = useMutation({
@@ -133,7 +159,8 @@ function CheckoutForm({ userId, defaultName }: { userId: string; defaultName: st
           throw new Error("The screenshot did not upload. Please try again, or type the transfer reference instead.");
         }
       }
-      const { data, error } = await supabase.rpc("place_order", {
+      const { data, error } = await supabase.rpc("place_order_with_game", {
+        _game_code: gameCode,
         _customer_name: input.values.name,
         _phone: input.values.phone,
         _address: input.values.address,
@@ -377,6 +404,19 @@ function CheckoutForm({ userId, defaultName }: { userId: string; defaultName: st
 
         <Card className="md:sticky md:top-24">
           <h2 className="text-2xl font-semibold">Your order</h2>
+          <div className="mt-4 space-y-2">
+            <Label htmlFor="game-code">Spider Rush reward code</Label>
+            <div className="flex gap-2">
+              <Input id="game-code" value={gameInput} disabled={checkingGame || place.isPending}
+                onChange={e => { setGameInput(e.target.value); setGameCode(""); setGamePercent(0); setGameError(""); }}
+                placeholder="Enter your code" />
+              <Button type="button" variant="outline" disabled={checkingGame || place.isPending || !gameInput.trim()} onClick={() => void applyGame()}>
+                {checkingGame ? "Checking…" : "Apply"}
+              </Button>
+            </div>
+            {gameError && <p role="alert" className="text-sm text-destructive">{gameError}</p>}
+            {gameCode && <p className="text-sm text-aqua">{gamePercent}% code verified. The better of game and loyalty discounts applies to single bottles only.</p>}
+          </div>
           <ul className="mt-4 divide-y text-sm">
             {bt.resolved.map(line => <li key={line.bundleId} className="flex justify-between gap-3 py-2"><span>{line.bundle?.name ?? "Unavailable offer"} · {line.quantity} ×</span><span>{line.bundle ? formatEGP(line.bundle.price_egp * line.quantity) : "Unavailable"}</span></li>)}
             {lines.map((line) => (
@@ -400,7 +440,7 @@ function CheckoutForm({ userId, defaultName }: { userId: string; defaultName: st
             </div>
             {totals.discount > 0 && (
               <div className="flex justify-between text-aqua">
-                <dt>3rd order, {totals.discountPercent}% off</dt>
+                <dt>{useGame ? "Spider Rush" : "3rd order"}, {totals.discountPercent}% off</dt>
                 <dd>−{formatEGP(totals.discount)}</dd>
               </div>
             )}
@@ -427,7 +467,7 @@ function CheckoutForm({ userId, defaultName }: { userId: string; defaultName: st
               {place.error.message}
             </p>
           )}
-          <Button type="submit" size="lg" className="mt-5 w-full" disabled={place.isPending || blocked}>
+          <Button type="submit" size="lg" className="mt-5 w-full" disabled={place.isPending || blocked || checkingGame}>
             {place.isPending ? "Placing your order…" : `Place order · ${formatEGP(totals.total)}`}
           </Button>
           <p className="mt-3 text-center text-xs text-muted-foreground">

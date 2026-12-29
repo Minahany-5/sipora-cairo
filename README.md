@@ -65,3 +65,8 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+
+## Spider Rush reward codes
+
+The checkout calls `preview_game_discount` to validate a customer-bound code and `place_order_with_game` to apply it during order creation. After the `game_discount_codes`, `preview_game_discount`, and `place_order_with_game` SQL have been installed in Supabase, run `supabase/manual/20261229_game_admin_issue.sql` once. This adds the admin-only RPC used by the **Spider Rush rewards** tab in `/admin`. Codes are issued manually by an admin, are single-use, and are tied to the selected customer account.

@@ -453,6 +453,31 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      preview_game_discount: {
+        Args: { _code: string }
+        Returns: number
+      }
+      admin_issue_game_discount: {
+        Args: { _user_id: string; _percent: number }
+        Returns: string
+      }
+      place_order_with_game: {
+        Args: {
+          _address: string
+          _customer_name: string
+          _instapay_reference: string
+          _instapay_screenshot_path: string
+          _items: Json
+          _latitude: number
+          _longitude: number
+          _notes: string
+          _payment_method: Database["public"]["Enums"]["payment_method"]
+          _phone: string
+          _game_code: string
+        }
+        Returns: Json
+      }
+
       save_catalog_bundle: {
         Args: { _id: string | null; _name: string; _tagline: string; _price: number; _free: boolean; _active: boolean; _start: string; _end: string; _quantity: number | null; _image: string | null; _extra: string[]; _items: Json }
         Returns: string
