@@ -20,14 +20,14 @@ export function Header() {
   const { data: isAdmin } = useQuery({ ...isAdminQuery(userId ?? ""), enabled: !!userId });
 
   return (
-    <header className="sticky top-0 z-40 px-3 pt-3 md:pt-[72px]">
+    <header className="sticky top-0 z-40 px-3 pt-3 md:px-6 md:pt-3">
       <div className="relative mx-auto max-w-6xl">
       <div className="hidden md:block"><SipoSwing count={count} /></div>
-      <div className="glass mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-full pl-5 pr-2.5">
+      <div className="glass relative mx-auto flex h-14 w-full items-center justify-between gap-3 rounded-full pl-5 pr-2.5 md:h-16">
         <Link to="/" aria-label="SIPORA home" className="shrink-0">
           <Logo />
         </Link>
-        <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Main" className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 whitespace-nowrap lg:flex">
           <Link to="/" className={navLink} activeOptions={{ exact: true }}>
             Home
           </Link>
