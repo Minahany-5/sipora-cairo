@@ -71,13 +71,6 @@ function Home() {
   return (
     <div>
       {/* Christmas */}
-      <section className="mx-auto w-full max-w-6xl px-3 pt-4" dir="rtl">
-        <button type="button" onClick={() => window.dispatchEvent(new Event("sipora-open-arcade"))}
-          className="flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-amber-400 bg-slate-950 px-5 py-4 text-white shadow-lg">
-          <span className="text-right"><strong className="block text-lg">تحدي سبايدر: النفق</strong><span className="text-sm text-amber-200">اجمع العملات وحطّم الرقم القياسي!</span></span>
-          <span className="shrink-0 rounded-xl bg-red-600 px-4 py-2 font-bold">العب الآن</span>
-        </button>
-      </section>
       <ChristmasHero />
       <BundleCampaign />
       <section className="px-3 pt-4">
